@@ -353,7 +353,7 @@ void UpdateEntityMovement(Map *map, float dt) {
                 PlaySound(MINERAL_SOUND);
                 SpawnFloatingText(map, entity->position,
                                   GetName(entity->type,entity->entity_id),
-                                  COLOR_SUNKEN_INK);
+                                  GetEntityColor(entity));
                 RemoveEntityAt(map, i);
                 i--;
                 continue;

@@ -45,21 +45,15 @@ char *GatherTarget(Player *player, Map *map) {
     if (index != -1) {
         MapEntity *entity = &map->entities[index];
         if (entity->type == ENTITY_ITEM) {
-            int item_id = entity->entity_id;
-            ItemDefinition *item_def = &ITEM_REGISTRY[item_id];
-            GiveItem(player, item_id);
-            Color text_color;
-            switch (item_def->slot) {
-                case SLOT_WEAPON:text_color=COLOR_CAMO_WOODLAND_GREEN;break;
-                case SLOT_ACCESSORY:text_color=COLOR_CERULEAN_WISTFUL;break;
-                case SLOT_TAROT:text_color=COLOR_MUTED_FUCHSIA;break;
-                default:text_color=COLOR_SUNKEN_INK;break;
-            }
+            // int item_id = entity->entity_id;
+            // ItemDefinition *item_def = &ITEM_REGISTRY[item_id];
+            GiveItem(player, entity->entity_id);
+            Color text_color = GetEntityColor(entity);
             SpawnFloatingText(map, entity->position,
                               GetName(entity->type, entity->entity_id),
                               text_color);
             RemoveEntityAt(map, index);
-            return GetName(ENTITY_ITEM, item_id);
+            return GetName(ENTITY_ITEM, entity->entity_id);
         } else if (map->entities[index].type == ENTITY_PLANT) {
             Plant *pl = &PLANT_REGISTRY[entity->entity_id];
             int plant_id = entity->entity_id;
@@ -67,7 +61,7 @@ char *GatherTarget(Player *player, Map *map) {
                 PLAYER->plant_inventory[entity->entity_id]++;
                 SpawnFloatingText(map, entity->position,
                                   GetName(entity->type, entity->entity_id),
-                                  COLOR_PTHALO_EMERALD);
+                                  GetEntityColor(entity));
                 RemoveEntityAt(map, index);
                 return GetName(ENTITY_PLANT, plant_id);
             }
@@ -77,7 +71,7 @@ char *GatherTarget(Player *player, Map *map) {
             player->recipe_inventory[recipe_id] = 1;
             SpawnFloatingText(map, entity->position,
                               GetName(entity->type, entity->entity_id),
-                              COLOR_RED_OCHRE);
+                              GetEntityColor(entity));
             RemoveEntityAt(map, index);
             return GetName(ENTITY_RECIPE, recipe_id);
         } else {

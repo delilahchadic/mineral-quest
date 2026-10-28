@@ -3,6 +3,7 @@
 #include "defs/types_entities.h"
 #include "defs/types_env.h"
 #include "defs/types_systems.h"
+#include "defs/types_tiles.h"
 #include "engine/palette.h"
 #include "raylib.h"
 #include "raymath.h"
@@ -324,6 +325,40 @@ void SpawnFloatingText(Map *map, Vector2 worldPos, const char *text,
     }
 }
 
+Color GetEntityColor(MapEntity *entity) {
+    switch (entity->type) {
+    case ENTITY_ITEM: {
+        ItemDefinition *item_def = &ITEM_REGISTRY[entity->entity_id];
+        switch (item_def->slot) {
+        case SLOT_WEAPON:
+            return COLOR_CAMO_WOODLAND_GREEN;
+        case SLOT_ACCESSORY:
+            return COLOR_CERULEAN_WISTFUL;
+        case SLOT_TAROT:
+            return COLOR_PURPLE_OCHRE;
+        default:
+            return COLOR_SUNKEN_INK;
+        }
+    }
+    case ENTITY_ENEMY:
+        return COLOR_RED_OCHRE;
+    case ENTITY_CHARACTER:
+        return COLOR_COBALT_TEAL_PALE;
+    case ENTITY_VHS:
+        return COLOR_SNOOT_PINK;
+    case ENTITY_PORTAL:
+        return COLOR_POTTERS_PINK;
+    case ENTITY_PLANT:
+        return COLOR_PTHALO_EMERALD;
+    case ENTITY_MINERAL:
+        return GetMineralColor(entity->entity_id);
+    case ENTITY_RECIPE:
+        return COLOR_RED_OCHRE;
+    default:
+        return COLOR_SUNKEN_INK;
+    }
+}
+
 void ApplyDamageToEnemy(Map *map, int enemy_entity_index, int damage) {
     MapEntity *target = &map->entities[enemy_entity_index];
     if (target->type != ENTITY_ENEMY)
@@ -361,8 +396,10 @@ void ApplyDamageToEnemy(Map *map, int enemy_entity_index, int damage) {
                 slot->max_socket = base_socket_count * slot->level;
                 slot->next_level_exp = base_level_exp * slot->level;
                 char lvlStr[32];
-                snprintf(lvlStr, sizeof(lvlStr), "Level up! %s +%d!", GetName(ENTITY_ITEM, slot->weapon_id), slot->level);
-                SpawnFloatingText(map, map->player.position, lvlStr, COLOR_CAMO_WOODLAND_GREEN);
+                snprintf(lvlStr, sizeof(lvlStr), "Level up! %s +%d!",
+                         GetName(ENTITY_ITEM, slot->weapon_id), slot->level);
+                SpawnFloatingText(map, map->player.position, lvlStr,
+                                  COLOR_CAMO_WOODLAND_GREEN);
             }
         }
 

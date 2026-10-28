@@ -1,5 +1,7 @@
 #include "systems/targeting.h"
 #include "defs/types_entities.h"
+#include "defs/types_env.h"
+#include "environment/map.h"
 #include "raylib.h"
 #include "raymath.h"
 #include <stdlib.h>
@@ -115,7 +117,7 @@ void CycleTarget(PlayerTargeting *targeting) {
     targeting->target_id = targeting->potential_targets[nextIndex];
 }
 
-void DrawTargetReticle(Vector2 position, EntityType type) {
+void DrawTargetReticle(Vector2 position, MapEntity* entity) {
     // if (!position) return;
 
     // 1. Create a pulsing glow effect based on real-time
@@ -125,25 +127,7 @@ void DrawTargetReticle(Vector2 position, EntityType type) {
     // 2. Color-code by entity type (replace these with your custom color names)
     Color reticleColor = WHITE;
     if (PLAYER->targeting.locked) {
-        switch (type) {
-        case ENTITY_ENEMY:
-            reticleColor = COLOR_RED_OCHRE; // Swap with your custom enemy color
-                                            // (e.g., COLOR_ENEMY_RED)
-            break;
-        case ENTITY_PLANT:
-            reticleColor =
-                COLOR_SAP_GREEN; // Swap with your custom harvest color
-            break;
-        case ENTITY_PORTAL:
-            reticleColor = COLOR_MUTED_FUCHSIA;
-            break;
-        case ENTITY_CHARACTER:
-            reticleColor = COLOR_COBALT_TEAL_PALE;
-        default:
-            reticleColor = COLOR_CERULEAN_WISTFUL; // Swap with your
-                                                   // default/interactive color
-            break;
-        }
+        reticleColor = GetEntityColor(entity);
     }
 
     // 3. Draw an outer glowing, semi-transparent ring

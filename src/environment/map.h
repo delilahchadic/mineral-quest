@@ -16,6 +16,7 @@ void Close_Map(Map* map);
 MapEntity* AddEntity(Map* map);
 void RemoveEntityAt(Map* map, int index);
 void InitPlayer(Map* map);
+Color GetEntityColor(MapEntity *entity);
 void Draw_Tile(Map* map, int x, int y);
 Vector2 GetWorldToIso(Vector2 worldPos);
 Vector2 GetIsoWorldToGrid(Vector2 worldPos);

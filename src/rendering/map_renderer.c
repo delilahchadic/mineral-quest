@@ -297,7 +297,7 @@ void Draw_MapEntity(MapEntity *entity, Map *map) {
                                        drawPos.y + (sprite->height / 2.0f)};
             }
 
-            DrawTargetReticle(reticlePos, entity->type);
+            DrawTargetReticle(reticlePos, entity);
         }
         if (entity == &map->player) {
             for (int i = 0; i < PLAYER->stats.current[STAT_ACCESORY_COUNT];
