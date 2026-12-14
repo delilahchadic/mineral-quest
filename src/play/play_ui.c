@@ -26,17 +26,70 @@
 #include "ui/weapons_menu.h"
 #include <math.h>
 
-void AdjustCamera(Gamestate* gamestate, bool dialog, float dt){
-    // Keep bounds slightly inside the absolute edge so the player center doesn't clip out
+static const char *DISPLAY_MENU_LABELS[] = {
+    [INVENTORY_MENU]  = "Items",
+    [MINERAL_INVENTORY] = "Minerals",
+    [STATS_MENU]      = "Stats",
+    [EQUIPMENT_MENU]  = "Equipment",
+    [PLANT_INVENTORY] = "Plants",
+    [RECIPE_INVENTORY]= "Recipes",
+    [WEAPONS_MENU]    = "Weapons",
+    [VHS_MENU]        = "VHS",
+};
+
+
+static void DrawMenuSelect(PlaySession *session) {
+    if (!session) return;
+
+    int panel_w = SCREEN_WIDTH / 3;
+    int panel_h = SCREEN_HEIGHT - 80;
+    int panel_x = SCREEN_WIDTH - panel_w - 24;
+    int panel_y = 40;
+
+    // Pulp paper panel + border over the map
+    DrawRectangle(panel_x, panel_y, panel_w, panel_h, COLOR_PULP_PAPER); // or your pulp-paper palette color
+    DrawRectangleLines(panel_x, panel_y, panel_w, panel_h, COLOR_SUNKEN_INK);
+
+    int pad_x = panel_x + 24;
+    int cur_y = panel_y + 24;
+
+    DrawText("MENU", pad_x, cur_y, 28, COLOR_SUNKEN_INK);
+    cur_y += 42;
+    DrawRectangle(pad_x, cur_y, panel_w - 48, 2, COLOR_SUNKEN_INK);
+    cur_y += 18;
+
+    for (int i = 0; i < DISPLAY_MENU_COUNT; i++) {
+        bool selected = ((int)session->menu_mode == i);
+        int row_y = cur_y + (i * 38);
+
+        if (selected) {
+            DrawRectangle(pad_x - 8, row_y - 4, panel_w - 32, 30, COLOR_CHROME_YELLOW);
+            DrawText(DISPLAY_MENU_LABELS[i], pad_x, row_y, 22, COLOR_SUNKEN_INK);
+        } else {
+            DrawText(DISPLAY_MENU_LABELS[i], pad_x, row_y, 22, COLOR_RED_OCHRE);
+        }
+    }
+
+    DrawText("W/S: Move  ENTER: Open  ESC/T: Back", pad_x,
+             panel_y + panel_h - 32, 16, COLOR_SUNKEN_INK);
+}
+
+void AdjustCamera(Gamestate *gamestate, bool dialog, float dt) {
+    // Keep bounds slightly inside the absolute edge so the player center
+    // doesn't clip out
     float max_w = (gamestate->map.columns - 0.5f) * TILE_SIZE;
     float max_h = (gamestate->map.rows - 0.5f) * TILE_SIZE;
     float min_w = 0.5f * TILE_SIZE;
     float min_h = 0.5f * TILE_SIZE;
 
-    if (gamestate->map.player.position.x < min_w) gamestate->map.player.position.x = min_w;
-    if (gamestate->map.player.position.y < min_h) gamestate->map.player.position.y = min_h;
-    if (gamestate->map.player.position.x > max_w) gamestate->map.player.position.x = max_w;
-    if (gamestate->map.player.position.y > max_h) gamestate->map.player.position.y = max_h;
+    if (gamestate->map.player.position.x < min_w)
+        gamestate->map.player.position.x = min_w;
+    if (gamestate->map.player.position.y < min_h)
+        gamestate->map.player.position.y = min_h;
+    if (gamestate->map.player.position.x > max_w)
+        gamestate->map.player.position.x = max_w;
+    if (gamestate->map.player.position.y > max_h)
+        gamestate->map.player.position.y = max_h;
 
     // 2. FIND THE EXACT POSITION OF THE PLAYER'S FEET
     Vector2 playerIso = GetWorldToIso(gamestate->map.player.position);
@@ -47,15 +100,18 @@ void AdjustCamera(Gamestate* gamestate, bool dialog, float dt){
 
     // 3. ONE SINGLE LERP
     float camSpeed = 15.0f;
-    if (dt > 0.1f) dt = 0.1f;
+    if (dt > 0.1f)
+        dt = 0.1f;
     float lerpFactor = 1.0f - expf(-camSpeed * dt);
 
-    gamestate->camera.target.x += (targetPos.x - gamestate->camera.target.x) * lerpFactor;
-    gamestate->camera.target.y += (targetPos.y - gamestate->camera.target.y) * lerpFactor;
+    gamestate->camera.target.x +=
+        (targetPos.x - gamestate->camera.target.x) * lerpFactor;
+    gamestate->camera.target.y +=
+        (targetPos.y - gamestate->camera.target.y) * lerpFactor;
 
-    if(dialog){
+    if (dialog) {
         gamestate->camera.zoom += (3.2f - gamestate->camera.zoom) * 0.05f;
-    }else{
+    } else {
         gamestate->camera.zoom += (3.0f - gamestate->camera.zoom) * 0.05f;
     }
 }
@@ -125,27 +181,44 @@ void DrawHUD(PlayState state) {
 
 void DrawPlaySession(Gamestate *gamestate) {
     PlaySession *session = &gamestate->session;
-    if (session->state == PLANT_INVENTORY) {
-        DrawPlantInventory(&session->menu);
-    } else if (session->state == VHS_MENU) {
-        DrawVHSInventory(&session->menu);
-    } else if (session->state == NODE_MENU) {
-        DrawNodeSession(session);
-    } else if (session->state == EQUIPMENT_MENU) {
-        DrawEquipmentMenu(session, &session->equip_menu);
-    } else if (session->state == STATS_MENU) {
-        DrawStatsMenu(gamestate);
-    } else if (session->state == INVENTORY_MENU) {
-        DrawInventory(&session->menu);
-        // DrawHUD(session->state);
-    } else if (session->state == MINERAL_INVENTORY) {
-        DrawMineralInventory(session->player);
-    } else if (session->state == WEAPONS_MENU) {
-        DrawWeaponsMenu(session);
-    } else if (session->state == RECIPE_INVENTORY) {
-        DrawRecipeInventory(session);
+
+    if (session->state == DISPLAY_MENU) {
+        switch (session->menu_mode) {
+        case PLANT_INVENTORY:
+            DrawPlantInventory(&session->menu);
+            break;
+        case VHS_MENU:
+            DrawVHSInventory(&session->menu);
+            break;
+
+        case EQUIPMENT_MENU:
+            DrawEquipmentMenu(session, &session->equip_menu);
+            break;
+        case STATS_MENU:
+            DrawStatsMenu(gamestate);
+            break;
+        case INVENTORY_MENU:
+            DrawInventory(&session->menu);
+            // DrawHUD(session->state);
+            break;
+        case MINERAL_INVENTORY:
+            DrawMineralInventory(session->player);
+            break;
+        case WEAPONS_MENU:
+            DrawWeaponsMenu(session);
+            break;
+        case RECIPE_INVENTORY:
+            DrawRecipeInventory(session);
+            break;
+        default:
+            break;
+        }
     } else {
         Draw_Map(&gamestate->map, &gamestate->camera, true);
+
+        if (session->state == MENU_SELECT) {
+                    DrawMenuSelect(session);
+                }
 
         if (session->state == DIALOG_PROMPT) {
             DrawMessage(&session->manager);
@@ -153,6 +226,10 @@ void DrawPlaySession(Gamestate *gamestate) {
         if (session->state == GATHER_PROMPT) {
             DrawDialog("you found something!", session->pendingItemName);
         }
+        if (session->state == NODE_MENU) {
+            DrawNodeSession(session);
+        }
     }
+
     DrawHUD(session->state);
 }

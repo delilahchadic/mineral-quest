@@ -38,7 +38,7 @@ void UpdatePlayerTargets(Map *map, PlayerTargeting *targeting) {
         MapEntity *e = &map->entities[i];
 
         // Skip player, minerals, or items only
-        if (e == &map->player || e->trait_flags & TRAIT_COLLECTIBLE)
+        if (e == &map->player || e->trait_flags & TRAIT_COLLECT)
             continue;
 
         Vector2 enemy_center = GetEntityCenter(e);

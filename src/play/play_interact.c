@@ -25,7 +25,7 @@ void InitDialog(Player *player, Map *map, ScriptManager *manager) {
 void CheckForCollectible(Map *map) {
     for (int i = 0; i < map->entity_count; i++) {
         MapEntity *entity = &map->entities[i];
-        if ( entity->trait_flags & TRAIT_COLLECTIBLE && !entity->isCollecting) {
+        if ( entity->trait_flags & TRAIT_COLLECT && !entity->isCollecting) {
             float collectionRadius = entity->type == ENTITY_MINERAL ?
                 30.0f + ((float)GLOBAL_PLAYER.stats.current[STAT_GEOLOGY] * 0.5f) : 64.0f;
             float dist =
@@ -45,8 +45,6 @@ char *GatherTarget(Player *player, Map *map) {
     if (index != -1) {
         MapEntity *entity = &map->entities[index];
         if (entity->type == ENTITY_ITEM) {
-            // int item_id = entity->entity_id;
-            // ItemDefinition *item_def = &ITEM_REGISTRY[item_id];
             GiveItem(player, entity->entity_id);
             Color text_color = GetEntityColor(entity);
             SpawnFloatingText(map, entity->position,

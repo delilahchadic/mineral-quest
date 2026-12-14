@@ -82,10 +82,6 @@ void UpdateVHSInventory(PlaySession* session, Input* input) {
     Menu* menu = &session->menu;
 
     // --- Normal VHS Menu Browsing ---
-    if (!UpdateMenu(menu, input)) {
-        session->state = ADVENTURE_STATE;
-        return;
-    }
 
     // Handle pressing ENTER on a specific VHS tape
     if (input->buttons_pressed & ENTER_PRESSED) {

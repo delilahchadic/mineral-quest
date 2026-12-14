@@ -17,20 +17,26 @@ typedef enum GameScreen {
     EDIT_SCREEN
 } GameScreen;
 
-typedef enum PlayState {
-    ADVENTURE_STATE = 0,
+typedef enum DisplayMenu {
     INVENTORY_MENU,
-    DIALOG_PROMPT,
-    GATHER_PROMPT,
     MINERAL_INVENTORY,
     STATS_MENU,
     EQUIPMENT_MENU,
-    NODE_MENU,
-    GAME_OVER,
     PLANT_INVENTORY,
     RECIPE_INVENTORY,
     WEAPONS_MENU,
-    VHS_MENU
+    VHS_MENU,
+    DISPLAY_MENU_COUNT
+}DisplayMenu;
+
+typedef enum PlayState {
+    ADVENTURE_STATE = 0,
+    DIALOG_PROMPT,
+    GATHER_PROMPT,
+    MENU_SELECT,
+    DISPLAY_MENU,
+    NODE_MENU,
+    GAME_OVER,
 } PlayState;
 
 typedef enum EditState {
@@ -44,6 +50,7 @@ typedef struct PlaySession {
     Player *player;
     ScriptManager manager;
     PlayState state;
+    DisplayMenu menu_mode;
     Menu menu;
     char pendingItemName[100];
     WeaponsMenu weapons_menu;

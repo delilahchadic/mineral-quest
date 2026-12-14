@@ -234,7 +234,7 @@ uint32_t GetDefaultTraitFlags(EntityType type, int id) {
         return CHARACTER_REGISTRY[id].default_trait_flags;
     case ENTITY_ITEM: {
         ItemDefinition *item = &ITEM_REGISTRY[id];
-        return item->slot == SLOT_TAROT ? TRAIT_COLLECTIBLE : TRAIT_GATHER;
+        return item->slot == SLOT_TAROT ? TRAIT_COLLECT : TRAIT_GATHER;
     }
     case ENTITY_RECIPE:
         return TRAIT_GATHER;
@@ -244,9 +244,9 @@ uint32_t GetDefaultTraitFlags(EntityType type, int id) {
         else
             return TRAIT_TELEPORT;
     case ENTITY_MINERAL:
-        return TRAIT_COLLECTIBLE;
+        return TRAIT_COLLECT;
     case ENTITY_VHS:
-        return TRAIT_COLLECTIBLE;
+        return TRAIT_COLLECT;
     default:
         return TRAIT_NONE;
     }

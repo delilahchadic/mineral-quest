@@ -44,7 +44,7 @@ typedef struct Input {
     Vector2 dir;
     Vector2 attack_dir;
     Vector2 mouse;
-    uint32_t buttons_pressed;
+    uint64_t buttons_pressed;
 } Input;
 
 typedef enum ButtonPressed {
@@ -81,6 +81,7 @@ typedef enum ButtonPressed {
     KEY_A_PRESSED = 1 << 29,
     KEY_D_PRESSED = 1 << 30,
     KEY_V_PRESSED = 1<<31,
+    TAB_PRESSED = 1<<32,
 } ButtonPressed;
 
 typedef struct Message {

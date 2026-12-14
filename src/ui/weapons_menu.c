@@ -173,10 +173,6 @@ void UpdateWeaponsMenu(PlaySession *session, Input *input) {
             menu->selected_slot++;
     }
 
-    if (input->buttons_pressed & BACKSPACE_PRESSED) {
-        session->state = ADVENTURE_STATE;
-        return;
-    }
 
     if (input->buttons_pressed & ENTER_PRESSED) {
         if (grid->slots[target].active) {

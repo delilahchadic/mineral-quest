@@ -35,9 +35,47 @@
 #include <stdbool.h>
 #include <stdio.h>
 
+static void RebindMenuMode(PlaySession *session, DisplayMenu mode) {
+    switch (mode) {
+    case INVENTORY_MENU:
+        RebindItemMenu(&session->menu, session->player);
+        break;
+    case PLANT_INVENTORY:
+        RebindPlantMenu(&session->menu, session->player);
+        break;
+    case RECIPE_INVENTORY:
+        RebindRecipeMenu(&session->menu, session->player);
+        break;
+    case VHS_MENU:
+        RebindVHSMenu(&session->menu, session->player);
+        break;
+    default:
+        break;
+    }
+}
+
+static void SetMenuMode(PlaySession *session, DisplayMenu mode) {
+    session->menu_mode = mode;
+    RebindMenuMode(session, mode);
+}
+
+void ChangeMap(Gamestate *gamestate, char *map_name, Vector2 destination) {
+    LoadMap(map_name, &gamestate->map);
+    InitMap(&gamestate->map);
+    gamestate->map.player.position = destination;
+}
+
+void UpdateTalking(Gamestate *gamestate, Input *input, float dt) {
+    PlaySession *session = &gamestate->session;
+    UpdateScriptManager(&session->manager, input);
+    session->state = session->manager.active ? DIALOG_PROMPT : ADVENTURE_STATE;
+    AdjustCamera(gamestate, true, dt);
+}
+
 void InitPlaySession(Gamestate *gamestate) {
     PlaySession *session = &gamestate->session;
     session->state = ADVENTURE_STATE;
+    session->menu_mode = INVENTORY_MENU;
     session->player = PLAYER;
     session->menu = (Menu){0};
     int startPortalId = 12; // romantic treasure room
@@ -64,20 +102,6 @@ void InitPlaySession(Gamestate *gamestate) {
     session->player->player_combat_state.attackTimer = 0;
     session->player->player_combat_state.attackDuration = 0.25f;
 }
-
-void ChangeMap(Gamestate *gamestate, char *map_name, Vector2 destination) {
-    LoadMap(map_name, &gamestate->map);
-    InitMap(&gamestate->map);
-    gamestate->map.player.position = destination;
-}
-
-void UpdateTalking(Gamestate *gamestate, Input *input, float dt) {
-    PlaySession *session = &gamestate->session;
-    UpdateScriptManager(&session->manager, input);
-    session->state = session->manager.active ? DIALOG_PROMPT : ADVENTURE_STATE;
-    AdjustCamera(gamestate, true, dt);
-}
-
 void UpdateAdventure(Gamestate *gamestate, Input *input, float dt) {
     PlaySession *session = &gamestate->session;
     // Refresh nearby targets every frame
@@ -93,38 +117,8 @@ void UpdateAdventure(Gamestate *gamestate, Input *input, float dt) {
     }
     if ((input->attack_dir.x != 0.0f || input->attack_dir.y != 0.0f) &&
         !session->player->player_combat_state.isAttacking) {
-        ExecuteDirectionalAttack(&gamestate->map,&session->player->player_combat_state, input);
-    }
-    if (input->buttons_pressed & KEY_N_PRESSED) {
-        RebindItemMenu(&session->menu, session->player);
-        session->state = INVENTORY_MENU;
-        return;
-    }
-
-    if (input->buttons_pressed & KEY_M_PRESSED) {
-        session->state = MINERAL_INVENTORY;
-        return;
-    }
-
-    if (input->buttons_pressed & KEY_B_PRESSED) {
-        RebindPlantMenu(&session->menu, session->player);
-        session->state = PLANT_INVENTORY;
-        return;
-    }
-
-    if (input->buttons_pressed & KEY_T_PRESSED) {
-        RebindRecipeMenu(&session->menu, session->player);
-        session->state = RECIPE_INVENTORY;
-        return;
-    }
-
-    if (input->buttons_pressed & SHIFT_PRESSED) {
-        session->state = STATS_MENU;
-        return;
-    }
-    if (input->buttons_pressed & KEY_F_PRESSED) {
-        session->state = WEAPONS_MENU;
-        return;
+        ExecuteDirectionalAttack(&gamestate->map,
+                                 &session->player->player_combat_state, input);
     }
 
     if (input->buttons_pressed & KEY_U_PRESSED) {
@@ -147,37 +141,38 @@ void UpdateAdventure(Gamestate *gamestate, Input *input, float dt) {
         }
     }
     if (input->buttons_pressed & KEY_P_PRESSED) {
-        ExecuteTargetedAttack(&gamestate->map, gamestate->session.player, &gamestate->session.player->player_combat_state);
+        ExecuteTargetedAttack(&gamestate->map, gamestate->session.player,
+                              &gamestate->session.player->player_combat_state);
     }
 
-    if (input->buttons_pressed & KEY_G_PRESSED) {
-        session->state = EQUIPMENT_MENU;
-    }
-
-    if (input->buttons_pressed & KEY_V_PRESSED) {
-        RebindVHSMenu(&session->menu, session->player);
-        session->state = VHS_MENU;
-    }
     if (input->buttons_pressed & KEY_E_PRESSED) {
         HandleInteract(gamestate);
+    }
+    if (input->buttons_pressed & TAB_PRESSED) {
+        session->state = MENU_SELECT;
+        RebindMenuMode(session, session->menu_mode);
+        return;
     }
 
     if (gamestate->map.hitstop_timer > 0.0f) {
         gamestate->map.hitstop_timer -= dt;
     } else {
-        UpdatePlayerCombatAnimation(&gamestate->map.player,&gamestate->session.player->player_combat_state, dt);
+        UpdatePlayerCombatAnimation(
+            &gamestate->map.player,
+            &gamestate->session.player->player_combat_state, dt);
 
         if (input->buttons_pressed &
             (KEY_W_PRESSED | KEY_S_PRESSED | MOVEMENT_PRESSED)) {
             if (input->dir.x != 0.0f || input->dir.y != 0.0f) {
-                gamestate->session.player->player_combat_state.facing_direction =
-                    atan2f(input->dir.y, input->dir.x);
+                gamestate->session.player->player_combat_state
+                    .facing_direction = atan2f(input->dir.y, input->dir.x);
             }
         }
         CheckHazards(&gamestate->map, dt);
         UpdatePhysics(&gamestate->map, input);
         UpdateBuffs(session->player, dt);
-        UpdateCombat(&gamestate->map, &gamestate->session.player->player_combat_state);
+        UpdateCombat(&gamestate->map,
+                     &gamestate->session.player->player_combat_state);
         CheckForCollectible(&gamestate->map);
         UpdateEntityMovement(&gamestate->map, dt);
     }
@@ -200,21 +195,46 @@ void UpdateItemPopup(PlaySession *session, Input *input) {
     }
 }
 
+void UpdateMenuSelect(PlaySession *session, Input *input) {
+    if (!session) return;
+
+    int idx = (int)session->menu_mode;
+
+    if (input->buttons_pressed & KEY_W_PRESSED) {
+        idx = (idx - 1 + DISPLAY_MENU_COUNT) % DISPLAY_MENU_COUNT;
+        session->menu_mode = (DisplayMenu)idx;
+    }
+    if (input->buttons_pressed & KEY_S_PRESSED) {
+        idx = (idx + 1) % DISPLAY_MENU_COUNT;
+        session->menu_mode = (DisplayMenu)idx;
+    }
+
+    if (input->buttons_pressed & ENTER_PRESSED) {
+        // Rebind/initialize the chosen menu here before switching state if needed
+        RebindMenuMode(session, session->menu_mode);
+        session->state = DISPLAY_MENU;
+        return;
+    }
+
+    if (input->buttons_pressed & KEY_T_PRESSED) {
+        session->state = ADVENTURE_STATE;
+    }
+}
 void UpdatePlaySession(Gamestate *gamestate) {
+
     PlaySession *session = &gamestate->session;
     Input input = CaptureInput();
     float dt = GetFrameTime();
     if (dt > 0.1f)
         dt = 0.1f;
+
     switch (session->state) {
+    case MENU_SELECT:
+        UpdateMenuSelect(session, &input);
+        break;
     case ADVENTURE_STATE:
         UpdateAdventure(gamestate, &input, dt);
-        break;
-    case INVENTORY_MENU:
-        UpdateInventory(session, &input);
-        break;
-    case MINERAL_INVENTORY:
-        UpdateMineralInventory(session, &input);
+
         break;
     case DIALOG_PROMPT:
         UpdateTalking(gamestate, &input, dt);
@@ -222,26 +242,50 @@ void UpdatePlaySession(Gamestate *gamestate) {
     case GATHER_PROMPT:
         UpdateItemPopup(session, &input);
         break;
-    case STATS_MENU:
-        UpdateStatsMenu(session, &input);
+    case DISPLAY_MENU:
+        if (input.buttons_pressed & TAB_PRESSED) {
+            session->state = ADVENTURE_STATE;
+            break;
+        }
+        if (input.buttons_pressed & SHIFT_PRESSED) {
+            DisplayMenu next = (DisplayMenu)((session->menu_mode + 1) % DISPLAY_MENU_COUNT);
+            SetMenuMode(session, next);
+        }
+        switch (session->menu_mode) {
+        case INVENTORY_MENU:
+            UpdateInventory(session, &input);
+            break;
+        case MINERAL_INVENTORY:
+            UpdateMineralInventory(session, &input);
+            break;
+        case STATS_MENU:
+            UpdateStatsMenu(session, &input);
+            break;
+        case EQUIPMENT_MENU:
+            UpdateEquipMenu(session, &input);
+            break;
+
+        case PLANT_INVENTORY:
+            UpdatePlantInventory(session, &input);
+            break;
+        case RECIPE_INVENTORY:
+            UpdateRecipeInventory(session, &input);
+            break;
+        case WEAPONS_MENU:
+            UpdateWeaponsMenu(session, &input);
+            break;
+        case VHS_MENU:
+            UpdateVHSInventory(session, &input);
+            break;
+        default:
+            break;
+        }
         break;
-    case EQUIPMENT_MENU:
-        UpdateEquipMenu(session, &input);
+    case GAME_OVER:
+        // Handle game over update if needed
         break;
     case NODE_MENU:
         UpdateNodeMenu(session, &input);
-        break;
-    case PLANT_INVENTORY:
-        UpdatePlantInventory(session, &input);
-        break;
-    case RECIPE_INVENTORY:
-        UpdateRecipeInventory(session, &input);
-        break;
-    case WEAPONS_MENU:
-        UpdateWeaponsMenu(session, &input);
-        break;
-    case VHS_MENU:
-        UpdateVHSInventory(session, &input);
         break;
     default:
         return;

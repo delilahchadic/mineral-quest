@@ -36,6 +36,9 @@ Input CaptureInput() {
         i.buttons_pressed |= KEY_B_PRESSED;
     }
 
+    if (IsKeyPressed(KEY_TAB)) {
+        i.buttons_pressed |= TAB_PRESSED;
+    }
     if (IsKeyPressed(KEY_Z)) {
         i.buttons_pressed |= KEY_Z_PRESSED;
     }

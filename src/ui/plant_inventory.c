@@ -53,10 +53,7 @@ void UpdatePlantInventory(PlaySession* session, Input* input) {
     Menu* menu = &session->menu;
 
     // --- Normal Botany Log Browsing ---
-    if (!UpdateMenu(menu, input)) {
-        session->state = ADVENTURE_STATE; // Or your default adventure state
-        return;
-    }
+
 
     // Optional: If you want pressing ENTER on a plant to do something later (like inspect or view details),
     // you can handle it here. For now, it just respects the menu loop navigation.

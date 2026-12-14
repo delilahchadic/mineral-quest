@@ -81,10 +81,7 @@ void UpdateRecipeInventory(PlaySession *session, Input *input) {
     Menu *menu = &session->menu;
 
     // Exit menu using Key T
-    if (input->buttons_pressed & KEY_T_PRESSED) {
-        session->state = ADVENTURE_STATE;
-        return;
-    }
+
 
     // Menu Navigation (W / S)
     if (input->buttons_pressed & KEY_W_PRESSED) {
